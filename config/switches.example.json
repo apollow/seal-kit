@@ -1,0 +1,19 @@
+{
+  "_read_me": "The owner's switch file. Copy to switches.json next to the target's audit folder. Only the owner writes it. state: off | audit | propose | install. level: 0-3 (the most the recommender may propose). Start small: audit everything, install one module at a time.",
+  "target": "<path to the harness>",
+  "ceiling": 1,
+  "modules": {
+    "M1":  {"name": "padlock",                "state": "propose", "level": 1},
+    "M2":  {"name": "ruler-seal",             "state": "propose", "level": 1},
+    "M3":  {"name": "fixture-gate",           "state": "propose", "level": 1},
+    "M4":  {"name": "sign-gate",              "state": "audit",   "level": 1},
+    "M5":  {"name": "trial-record",           "state": "audit",   "level": 1},
+    "M6":  {"name": "liveness-stops",         "state": "audit",   "level": 1},
+    "M7":  {"name": "seat-etiquette",         "state": "audit",   "level": 1},
+    "M8":  {"name": "proposal-ledger",        "state": "audit",   "level": 1},
+    "M9":  {"name": "autonomy-registry",      "state": "audit",   "level": 1},
+    "M10": {"name": "selection-fixture",      "state": "audit",   "level": 1},
+    "M11": {"name": "evaluator-independence", "state": "audit",   "level": 1},
+    "M12": {"name": "conductor",              "state": "audit",   "level": 1}
+  }
+}

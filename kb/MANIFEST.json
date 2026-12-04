@@ -1,0 +1,88 @@
+{
+  "pin_id": "pin-1",
+  "note": "Hashes only. The doctrine is kept outside this repo. Before every run the seal kit hashes each file in the local doctrine folder and matches it to an entry here by sha256; a missing, extra or changed file stops the run.",
+  "rule_ids": "'16 \u00a74' means section 4 of doc D16; '06 Drill 6' means the named item in doc D06.",
+  "file_count": 16,
+  "files": [
+    {
+      "id": "D00",
+      "sha256": "a0256bc0cd11aa34aee2c7a08b89c9c21bf11fd89b2170788dcaf0ed6eb01521",
+      "bytes": 14558
+    },
+    {
+      "id": "D01",
+      "sha256": "96bb2a865a604c0a8c9bcb6f252253b9cf6c77090d34a1e424228f2435236b5a",
+      "bytes": 11536
+    },
+    {
+      "id": "D02",
+      "sha256": "ef1d40533cb05d4b68cbfc6df51d06dc855741d88ea1317407a187edfc2be331",
+      "bytes": 19832
+    },
+    {
+      "id": "D03",
+      "sha256": "01ce596466d1b09a042676f991364ec445b78fa42043eeb05b050fab9a0d614e",
+      "bytes": 22557
+    },
+    {
+      "id": "D04",
+      "sha256": "9318d3d58d5bf4147d287da80b6c6d71b8b835398c3a52988686844b01ee3311",
+      "bytes": 27253
+    },
+    {
+      "id": "D06",
+      "sha256": "3b6f7d84fc4a65e8fb560e1d350addfd20562224b8823c2a94c801dcbe239e0b",
+      "bytes": 22365
+    },
+    {
+      "id": "D07",
+      "sha256": "a4a48ceb387b73658c1b115996aec4eff61fa1602d7fa35a1a3b5a84656c2da9",
+      "bytes": 11563
+    },
+    {
+      "id": "D09",
+      "sha256": "86c271e90878c2b08dd02c268bf935df1c6e61d12d46bc9856c1fb701841b3de",
+      "bytes": 33539
+    },
+    {
+      "id": "D11",
+      "sha256": "e27b02741b7bd27f71cea3b576055e4bc9e5bc62030fbd642cad7ebdfa6d01c1",
+      "bytes": 13676
+    },
+    {
+      "id": "D12",
+      "sha256": "77a64f6f88e9b5b2e03fecaf35b18cfda72ffde2c7a66a87afb17fb4b7023ea3",
+      "bytes": 14686
+    },
+    {
+      "id": "D13",
+      "sha256": "a9da2e92090bfb4b514f9eb5db4dcd453fce70e3106e303073cc1531b0e73fe2",
+      "bytes": 7764
+    },
+    {
+      "id": "D14",
+      "sha256": "d0f8f42b35e747ac2d1d762446b21a14adf197c22e7a51061cde67ade6a14505",
+      "bytes": 15465
+    },
+    {
+      "id": "D15",
+      "sha256": "8dc4f7a00507c3a7fc2c6aad9aa55ffe6b18c1aae3a802a319ba900c63f55f6a",
+      "bytes": 14015
+    },
+    {
+      "id": "D16",
+      "sha256": "aafb4006d9ccaf7d655a5958e05687fb70bd475e659d84f9979119c04b39dd8b",
+      "bytes": 14425
+    },
+    {
+      "id": "D17",
+      "sha256": "81d9d85f2224cab6565ea669a4ab3dbf1622215a9f5d2c12cd2ede25d26ed398",
+      "bytes": 8543
+    },
+    {
+      "id": "D18",
+      "sha256": "94fab42f7bb0b081bbf5bbe1b9ad6fc85958d8478b8bff0bdba08dcc93fa6a5a",
+      "bytes": 15395
+    }
+  ]
+}

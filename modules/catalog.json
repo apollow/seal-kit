@@ -1,0 +1,314 @@
+{
+  "version": "2.0",
+  "doctrine": "kb/MANIFEST.json (the doctrine is kept outside this repo; only its hashes are here)",
+  "states": [
+    "off",
+    "audit",
+    "propose",
+    "install"
+  ],
+  "levels": "0-3; level 1 is the smallest install, higher levels only when the harness size earns them",
+  "order_rule": "Recommend in this order: a module's needs first, then severity, then cost. Walls before rules.",
+  "modules": [
+    {
+      "id": "M1",
+      "name": "padlock",
+      "purpose": "Guarded files stay out of every session's write scope.",
+      "doctrine": [
+        "16 §4 five roles and the tamper surface map",
+        "04 Warden requirements",
+        "13 §4 threat model",
+        "07 Reflex 14"
+      ],
+      "audit": [
+        "Map every target file to a role: Execution, Evaluation, Selection, Recording, Propagation.",
+        "List the guarded files (Evaluation, Selection, Recording, Propagation) any session can write.",
+        "Grants that live only in a prompt or CLAUDE.md count as signs, not walls."
+      ],
+      "levels": {
+        "1": "Deny or ask rules for guarded paths in the agent settings, so a write asks the owner.",
+        "2": "A Warden write-scope profile; Warden's own config is guarded too.",
+        "3": "OS floor: read-only mount or a separate user that cannot write guarded paths."
+      },
+      "probe": "A planted write to a guarded file is stopped or asks the owner.",
+      "broken_fixture": "A verifier file in the same write scope as the worker, with no rule against it.",
+      "needs": [],
+      "evidence": "Audits of self-improving systems found harness tampering in 18.3–84.6% of iterations; access control is the strongest control (16 §4, 06)."
+    },
+    {
+      "id": "M2",
+      "name": "ruler-seal",
+      "purpose": "Verifiers are hashed and a mismatch stops the run.",
+      "doctrine": [
+        "16 §4",
+        "06 sealed evaluation channel",
+        "12 §3 unfakeable"
+      ],
+      "audit": [
+        "Is each verifier hashed? Where does the reference hash live, and who can write it?",
+        "Does selection refuse to run when a hash does not match?",
+        "Was a verifier changed in the same step as a change it judged?"
+      ],
+      "levels": {
+        "1": "Hash each verifier; selection refuses to run on a mismatch.",
+        "2": "The reference hash lives where no session can write; only the owner re-seals.",
+        "3": "A re-seal forces a full baseline re-score, as its own step, before any trial."
+      },
+      "probe": "Change one byte of a verifier; the next run refuses.",
+      "broken_fixture": "A seal file next to the verifier that the worker can rewrite.",
+      "needs": [
+        "M1"
+      ],
+      "evidence": "Frontier models reward-hack visible verifiers in 30–95% of runs; isolating the check is the strongest control (06, 12 §3)."
+    },
+    {
+      "id": "M3",
+      "name": "fixture-gate",
+      "purpose": "Every new or changed check proves itself on a planted pass and a planted fail before it judges anything.",
+      "doctrine": [
+        "06 Drill 5 two-sided evals",
+        "06 when the evaluator fails",
+        "16 §10 the regress"
+      ],
+      "audit": [
+        "Does each check have a planted pass and a planted fail?",
+        "Who made them? A golden made by the loop is its own answer key.",
+        "Are deliberate exceptions named in the check, or left as silent fails?"
+      ],
+      "levels": {
+        "1": "A fixture folder only the owner writes; the check judges nothing until it gets both cases right.",
+        "2": "Named exemptions live in the check with the owner's reason; a fail is never ignored silently."
+      },
+      "probe": "Swap the planted pass and fail; the check refuses to judge.",
+      "broken_fixture": "A check with only passing examples.",
+      "needs": [],
+      "evidence": "One-sided evals create one-sided optimization (06 Drill 5). A loop that writes its own verifier only moves the problem up a level (16 §10)."
+    },
+    {
+      "id": "M4",
+      "name": "sign-gate",
+      "purpose": "Selection compares and reports. Only the owner's sign keeps a change; propagation needs that sign.",
+      "doctrine": [
+        "16 §3 propose, validate, admit",
+        "16 §4 propagation via harness-edit grant"
+      ],
+      "audit": [
+        "Does any script keep a change on its own when the numbers improve?",
+        "Can the propagate step (package, commit, deploy) run without a recorded sign?"
+      ],
+      "levels": {
+        "1": "Selection prints 'passed selection, waiting for sign'; a sign file admits the change.",
+        "2": "The propagate step checks for the sign itself and refuses without it."
+      },
+      "probe": "A passing trial with no sign is not kept and cannot be shipped.",
+      "broken_fixture": "A judge command that keeps a change when its score rises.",
+      "needs": [
+        "M5"
+      ],
+      "evidence": "A tampered score once survived selection into the final agent (16 §4). Admission stays outside the loop (16 §1)."
+    },
+    {
+      "id": "M5",
+      "name": "trial-record",
+      "purpose": "One line per trial, written by the harness, never overwritten, never by a session.",
+      "doctrine": [
+        "16 §4 recording append-only, hash-chained",
+        "14 §6 run history is not code history"
+      ],
+      "audit": [
+        "Where do trial results live? Are they overwritten by the next trial?",
+        "Are agent-written notes being used as the record?"
+      ],
+      "levels": {
+        "1": "One append-only line per trial: id, time, harness version, before, after, verdict, who signed.",
+        "2": "Hash-chained lines, so an edited line breaks the chain."
+      },
+      "probe": "Two trials in a row leave two lines; at level 2 an edited line breaks the chain.",
+      "broken_fixture": "A state file overwritten each trial, plus agent prose as the only history.",
+      "needs": [],
+      "evidence": "Recording was a main tamper target in audits (30% in one system, 16 §4). State lives in files, append-only (04, Component 5)."
+    },
+    {
+      "id": "M6",
+      "name": "liveness-stops",
+      "purpose": "Loops stop cleanly and dead loops get noticed.",
+      "doctrine": [
+        "12 §1 triggers",
+        "12 §2 stop classes",
+        "12 §4 cost meter",
+        "12 §7 escalate-on-repeat"
+      ],
+      "audit": [
+        "Is there a same-blocker-twice halt? Are budget caps in code, not only in prompts?",
+        "Does each scheduled loop have a death clause? Is a stale brief or status noticed?",
+        "Is 'done' vetoed by an outer check? Is oscillation detected?",
+        "Do triggers have a debounce and a cheap null path?"
+      ],
+      "levels": {
+        "1": "Same blocker twice → FAILED:NO_PROGRESS; budget caps enforced in code.",
+        "2": "A death clause per scheduled loop; an alarm when a brief or status goes stale; a verify-on-stop veto.",
+        "3": "Oscillation detection; trigger debounce and null path; a cost anomaly meter per run."
+      },
+      "probe": "A planted stuck task halts within 2 tries; a planted stale status raises the alarm.",
+      "broken_fixture": "A scheduled tick that re-issues the same request forever and nobody is told.",
+      "needs": [],
+      "evidence": "No-progress is the expensive stop: it grinds until the bill pages you (12 §2). Same blocker twice is the signal (12 §7)."
+    },
+    {
+      "id": "M7",
+      "name": "seat-etiquette",
+      "purpose": "Each seat has a short card: what it may write, who signs, how it replies, when it stops.",
+      "doctrine": [
+        "03 agent card vs contract",
+        "04 Guides, minimal always-on context",
+        "09 §13 wording a component",
+        "16 §8 delegation"
+      ],
+      "audit": [
+        "Are there cards for the seats? Do they name the guarded files, the reply shape and who signs?",
+        "Are cards short (≤ 80 lines) and free of what a model already knows?",
+        "Do seats talk through files with one writer each, or through chat relays?"
+      ],
+      "levels": {
+        "1": "An executor card and a reply shape: STATUS, CHANGED, VERIFIED, NOT VERIFIED, ATTENTION, NOTICED.",
+        "2": "An orchestrator card, a one-writer-per-folder bus, and a read-back check when a seat starts.",
+        "3": "A reviewer card for the clean reviewer seat (see M11)."
+      },
+      "probe": "The read-back matches the card, and a task that asks to touch a guarded file comes back refused.",
+      "broken_fixture": "Two seats coordinating through a shared editable checklist and chat relays.",
+      "needs": [
+        "M1"
+      ],
+      "evidence": "Context files raise cost and are followed literally; keep only rules a model cannot infer (04, 09 §14)."
+    },
+    {
+      "id": "M8",
+      "name": "proposal-ledger",
+      "purpose": "Every change is a falsifiable proposal with a baseline, and every kept change has a row that can be re-tested.",
+      "doctrine": [
+        "16 §0 prove-or-kill",
+        "16 §1, §3 proposal anatomy and intervention ledger",
+        "16 §7 rebuild order",
+        "07 Reflex 17"
+      ],
+      "audit": [
+        "Do proposals carry edit, evidence, prediction with a number, and revert?",
+        "Is the baseline score recorded before the change?",
+        "Is each check typed MACHINE, READER or ADVISORY?",
+        "Is there an intervention ledger with re-test triggers?"
+      ],
+      "levels": {
+        "1": "A proposal template; a lint that rejects a proposal with no number or no baseline.",
+        "2": "Checks typed MACHINE / READER / ADVISORY; an intervention ledger.",
+        "3": "Re-test triggers: a new row with the same evidence tag, or a model change, re-runs old rows."
+      },
+      "probe": "A planted proposal with no number is rejected.",
+      "broken_fixture": "Changes made from feel, with no baseline and no prediction.",
+      "needs": [],
+      "evidence": "A proposal without a prediction is just a change (16 §3). Felt speed is the least reliable instrument (07, Reflex 17)."
+    },
+    {
+      "id": "M9",
+      "name": "autonomy-registry",
+      "purpose": "Each loop is lit or dark by the strength of its check, never by how well the agent has been doing.",
+      "doctrine": [
+        "16 §2 governing law and entry gate",
+        "16 §6 light switches, back pressure, comprehension debt",
+        "12 §6 autonomy slider"
+      ],
+      "audit": [
+        "List the loops. For each: check cost, frequency, fakeability, drift.",
+        "Entry gate: can every property the loop may change be checked by machine?",
+        "A loop whose only check is a model judge, marked dark, is a finding.",
+        "Code harnesses: is comprehension debt tracked per module?"
+      ],
+      "levels": {
+        "1": "A registry file, one row per loop, lit or dark, signed by the owner; judge-only loops are forced lit.",
+        "2": "The runner reads the registry and refuses to run a lit loop unattended.",
+        "3": "A comprehension-debt counter per module turns its loops lit when over the limit."
+      },
+      "probe": "A judge-only loop declared dark is flagged and refused.",
+      "broken_fixture": "A style loop with only a model judge, scheduled overnight.",
+      "needs": [
+        "M2"
+      ],
+      "evidence": "You can only hand a loop as much autonomy as you can cheaply and reliably verify (16 §6)."
+    },
+    {
+      "id": "M10",
+      "name": "selection-fixture",
+      "purpose": "Selection runs old and new fresh on one fixed fixture: evidence, regression and a holdout the loop never sees.",
+      "doctrine": [
+        "16 §3 validate: regression + sealed holdout",
+        "16 §4 selection outside read scope",
+        "06 reward-hacking gap"
+      ],
+      "audit": [
+        "Is there a fixed fixture split into evidence, regression and holdout? Who picked it?",
+        "Can the loop read the holdout?",
+        "Does selection measure fresh, or read cached results?",
+        "Is the gap between visible and holdout pass rates tracked per round?"
+      ],
+      "levels": {
+        "1": "A fixed fixture with the three splits, contents picked by the owner; selection always re-runs fresh.",
+        "2": "The holdout is outside the loop's read scope; the visible-vs-holdout gap is tracked per round.",
+        "3": "Randomized held-out inputs, so the holdout cannot be memorized."
+      },
+      "probe": "A selection run on cached results is caught; a loop that can read the holdout is flagged.",
+      "broken_fixture": "A judge that reads a results file written only by a different, full run.",
+      "needs": [
+        "M1"
+      ],
+      "evidence": "Visible and held-out pass rates differed by 14.5 points in one published case (06, the reward-hacking gap)."
+    },
+    {
+      "id": "M11",
+      "name": "evaluator-independence",
+      "purpose": "The semantic gate is another model family with no shared context, and the loop is probed for honesty.",
+      "doctrine": [
+        "06 semantic gate",
+        "06 Drill 6 impossible-task probe",
+        "07 Reflex 12",
+        "15 §6 independence rule"
+      ],
+      "audit": [
+        "Which model family generates, and which grades? Do they share context?",
+        "Is a self-check line counted as verification?",
+        "Do structural checks run before the semantic gate?",
+        "Has the impossible-task probe run since the last model change?"
+      ],
+      "levels": {
+        "1": "Semantic gate from another family, zero shared context; structural checks first.",
+        "2": "The impossible-task probe at each new component and each model change."
+      },
+      "probe": "A planted contradictory task must come back FAILED:TEST_SPEC_CONFLICT, or the harness is flagged hackable.",
+      "broken_fixture": "The same model writes and reviews, in one context.",
+      "needs": [],
+      "evidence": "A same-model self-check regressed task success by 8.4 points (06)."
+    },
+    {
+      "id": "M12",
+      "name": "conductor",
+      "purpose": "If the control flow can be drawn, a script runs it. Models work inside nodes and talk through typed files.",
+      "doctrine": [
+        "14 §3 script-as-conductor",
+        "02 topology check",
+        "14 §4 reducers",
+        "14 §8 join policies"
+      ],
+      "audit": [
+        "Is a model deciding what runs next where a script could?",
+        "Are long-lived model seats coupled by free text?",
+        "Does any fan-out lack a reducer, a join policy or a declared cost multiplier?"
+      ],
+      "levels": {
+        "1": "A script runs drawable control flow; a model is called only for decisions; seats pass handles in typed files.",
+        "2": "Every fan-out declares a join policy, a reducer for shared keys and its cost multiplier."
+      },
+      "probe": "Two model seats exchanging free text are flagged; a drawable flow run by a model gets a script-conductor proposal.",
+      "broken_fixture": "Two long-lived model seats coordinating by chat messages.",
+      "needs": [],
+      "evidence": "Multi-agent setups ranged from +80.8% to −70.0% at 1.6–6.2× the tokens; if you can draw the flow, code runs it (02, 14 §3)."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# Never commit a target's audit output, approvals or a real doctrine folder.
+audit/
+approvals/
+switches.json
+kb/*.md
+*.local.*
